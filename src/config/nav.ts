@@ -346,7 +346,7 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         label: 'Neon',
-        url: 'https://developer.themoviedb.org/',
+        url: 'https://console.neon.tech/app',
         iconUrl: '/favicons/neon.ico',
         color: 'rgb(86, 236, 172)',
         updateTime: '2026-09-03',
