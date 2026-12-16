@@ -203,6 +203,14 @@ export const NAV_SECTIONS: NavSection[] = [
         updateTime: '2024-01-15',
         fullUpdateTime: '2024-01-15 10:35:30',
       },
+      {
+        label: 'Emojipedia',
+        url: 'https://emojipedia.org/',
+        iconUrl: '/favicons/Emojipedia.ico',
+        color: 'rgb(234, 165, 4)',
+        updateTime: '2024-01-15',
+        fullUpdateTime: '2024-01-15 10:35:30',
+      },
     ],
   },
   {
