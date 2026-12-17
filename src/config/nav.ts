@@ -921,7 +921,7 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         label: 'YTS',
-        url: ['https://yts.gg/', 'https://yts.pw/', 'https://yts.lt/'],
+        url: ['https://yts.gg/browse-movies/0/all/all/0/featured/0/all', 'https://yts.pw/browse-movies/0/all/all/0/featured/0/all', 'https://yts.lt/browse-movies/0/all/all/0/featured/0/all'],
         iconUrl: '/favicons/yts.png',
         color: 'rgb(101, 167, 51)',
         updateTime: '2024-01-15',
