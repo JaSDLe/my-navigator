@@ -913,9 +913,17 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         label: '海盗湾',
-        url: 'https://piratebay.party/',
+        url: ['https://piratebay.party/', 'https://piratebay.live/'],
         iconUrl: '/favicons/海盗湾.ico',
         color: 'rgb(44, 44, 44)',
+        updateTime: '2024-01-15',
+        fullUpdateTime: '2024-01-15 10:35:30',
+      },
+       {
+        label: 'YTS',
+        url: ['https://yts.gg/', 'https://yts.pw/', 'https://yts.lt/'],
+        iconUrl: '/favicons/yts.png',
+        color: 'rgb(101, 167, 51)',
         updateTime: '2024-01-15',
         fullUpdateTime: '2024-01-15 10:35:30',
       },
