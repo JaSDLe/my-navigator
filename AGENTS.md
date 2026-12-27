@@ -2,6 +2,11 @@
 
 This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
 
+## Site Entry Changes
+
+When adding or updating a website/link in this navigator (including favicon or theme color changes), follow the dedicated skill at `.agents/skills/nav-link/SKILL.md`.
+Key rule: if the site already exists, stop and ask the user before changing anything — never auto-update duplicates.
+
 ## Common Commands
 
 - **Development server**: `npm run dev`

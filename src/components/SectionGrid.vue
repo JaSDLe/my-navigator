@@ -88,14 +88,22 @@ function selectUrl(url: string) {
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
-              <el-button-group v-else @click="open(link.url)" size="large">
-                <el-button plain :dark="store.isDark" :color="link.color">
-                  <img :src="link.iconUrl" :alt="link.label" class="link-icon-img" />
-                </el-button>
-                <el-button :dark="store.isDark" :color="link.color">
-                  {{ link.label }}
-                </el-button>
-              </el-button-group>
+              <el-tooltip
+                v-else
+                :content="String(link.url)"
+                placement="top"
+                :show-after="300"
+                :popper-style="{ maxWidth: '420px', wordBreak: 'break-all' }"
+              >
+                <el-button-group @click="open(link.url)" size="large">
+                  <el-button plain :dark="store.isDark" :color="link.color">
+                    <img :src="link.iconUrl" :alt="link.label" class="link-icon-img" />
+                  </el-button>
+                  <el-button :dark="store.isDark" :color="link.color">
+                    {{ link.label }}
+                  </el-button>
+                </el-button-group>
+              </el-tooltip>
               <el-tooltip v-if="link.updateTime" placement="right" :content="link.fullUpdateTime">
                 <template #default>
                   <div class="update-time-container">

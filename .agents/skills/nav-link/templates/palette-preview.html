@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>导航站点图标与主题色预览</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 28px 40px; background: #f5f6f8; color: #17171a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 0 0 6px; }
+  .sub { color: #666; font-size: 13px; word-break: break-all; margin-bottom: 16px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: stretch; }
+  .preview-col { order: 2; min-width: 0; }
+  .choices { order: 1; min-width: 0; }
+  .preview-sticky { position: sticky; top: 16px; }
+
+  .section-block { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .candidate {
+    appearance: none; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    border: 2px solid #e4e7ed; border-radius: 12px; background: #fff; padding: 12px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .candidate:hover { border-color: #9bb8ff; }
+  .candidate[aria-pressed="true"] { border-color: #2f6bff; box-shadow: 0 0 0 3px rgba(47,107,255,.15); }
+  .candidate:focus-visible { outline: 2px solid #2f6bff; outline-offset: 2px; }
+  .icon-tiles { display: flex; gap: 10px; align-items: center; margin: 4px 0 10px; }
+  .icon-tile { display: flex; align-items: center; justify-content: center; border-radius: 12px; padding: 8px; }
+  .icon-tile.light { background: #fff; border: 1px solid #e4e7ed; }
+  .icon-tile.dark { background: #17171a; border: 1px solid #2c2c32; }
+  .icon-tile img { display: block; object-fit: contain; }
+  .note { font-size: 12px; color: #777; margin: 0 0 6px; }
+  .source { color: #7a7a83; font-size: 11px; word-break: break-word; margin-top: 4px; }
+  .broken { font-size: 11px; color: #c0392b; padding: 4px; }
+
+  .size-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
+  .size-label { font-size: 11px; color: #888; }
+  .size-chip {
+    appearance: none; font: inherit; font-size: 11px; line-height: 1.4; padding: 2px 8px;
+    border-radius: 999px; border: 1px solid #d9dde6; background: #fff; color: #555; cursor: pointer;
+  }
+  .size-chip:hover { border-color: #9bb8ff; }
+  .size-chip[aria-pressed="true"] { border-color: #2f6bff; color: #2f6bff; background: #eef4ff; font-weight: 600; }
+  .size-chip.static { cursor: default; border-style: dashed; }
+  .size-chip.static[aria-pressed="true"] { background: #f2f4f8; color: #666; border-color: #cfd5e2; border-style: dashed; font-weight: 500; }
+
+  .swatch { width: 100%; height: 84px; border-radius: 10px; border: 1px solid rgba(0,0,0,.08); margin-bottom: 10px; }
+  .color-card[aria-pressed="true"] .swatch { outline: 3px solid #2f6bff; outline-offset: 2px; }
+  .swatch.small { height: 44px; width: 44px; flex: 0 0 auto; margin: 0; }
+  .color-body { display: flex; gap: 10px; align-items: flex-start; }
+  .color-meta { min-width: 0; font-size: 12px; line-height: 1.55; flex: 1; }
+  .color-meta code { font-size: 12px; color: #333; }
+  .share { margin-top: 6px; }
+  .share-bar { height: 4px; border-radius: 2px; background: #eef1f6; overflow: hidden; }
+  .share-bar > span { display: block; height: 100%; }
+  .share-text { display: block; margin-top: 3px; font-size: 11px; color: #666; }
+  .color-groups-root .section-block { box-shadow: none; padding: 0; margin-bottom: 18px; }
+
+  .preview-panels { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .preview-panel {
+    border-radius: 12px; padding: 12px; border: 1px solid #e4e7ed; background: #fff;
+  }
+  .preview-panel.dark { background: #141414; border-color: #2c2c32; color: #e5eaf3; }
+  .preview-label { font-size: 11px; color: #888; margin-bottom: 10px; }
+
+  /* 与 SectionGrid.vue 实际导航一致的 el-card + el-button-group 样式 */
+  .mock-card {
+    border: 1px solid #e4e7ed; border-radius: 4px; overflow: hidden;
+    background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  }
+  .mock-card-header { padding: 10px 14px; border-bottom: 1px solid #e4e7ed; font-size: 13px; font-weight: 600; }
+  .mock-card-body { padding: 12px 14px 16px; overflow-x: auto; }
+  .mock-btn-group {
+    display: inline-flex; align-items: stretch; height: 40px; font-size: 14px; font-weight: 500; white-space: nowrap;
+  }
+  .mock-btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; }
+  .mock-btn-icon {
+    min-width: 48px; padding: 0 14px; border-radius: 4px 0 0 4px;
+    background: color-mix(in srgb, var(--mock-color) 10%, white);
+    border: 1px solid color-mix(in srgb, var(--mock-color) 45%, white);
+  }
+  .mock-btn-icon img { display: block; width: 18px; height: 18px; object-fit: contain; border-radius: 2px; }
+  .mock-btn-label {
+    padding: 0 19px; margin-left: -1px; border-radius: 0 4px 4px 0;
+    background: var(--mock-color); border: 1px solid var(--mock-color); color: var(--mock-text);
+  }
+  .preview-panel.dark .mock-card { background: #1d1e1f; border-color: #363637; box-shadow: none; }
+  .preview-panel.dark .mock-card-header { border-color: #363637; }
+  .preview-panel.dark .mock-btn-icon {
+    background: color-mix(in srgb, var(--mock-color) 18%, #141414);
+    border-color: color-mix(in srgb, var(--mock-color) 52%, #141414);
+  }
+  .preview-panel.dark .mock-btn-icon img { filter: drop-shadow(0 0 1px rgba(255,255,255,.4)); }
+
+  .summary {
+    margin-top: 10px; background: #fff; border: 1px solid #e4e7ed; border-radius: 12px; padding: 12px 14px;
+    display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+  }
+  .summary .picked { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+  .summary .picked img { width: 24px; height: 24px; object-fit: contain; flex: 0 0 auto; }
+  .summary strong { font-size: 13px; }
+  .summary code { font-size: 12px; word-break: break-all; }
+  .selection-text { font-size: 12px; color: #666; display: block; }
+  .copy-btn {
+    margin-left: auto; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    background: #2f6bff; color: #fff; font-size: 13px; flex: 0 0 auto;
+  }
+  .copy-btn:active { transform: translateY(1px); }
+
+  .copy-fallback {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .copy-fallback-box {
+    width: min(520px, 100%); background: #fff; border-radius: 12px; padding: 16px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+  .copy-fallback-box p { margin: 0 0 8px; font-size: 13px; color: #333; }
+  .copy-fallback-box textarea {
+    width: 100%; height: 170px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border: 1px solid #d9dde6; border-radius: 8px; padding: 8px; resize: vertical; color: #17171a; background: #fafbfe;
+  }
+  .copy-fallback-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .copy-fallback-actions button {
+    border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    background: #2f6bff; color: #fff; font-size: 13px;
+  }
+
+  @media (max-width: 960px) {
+    body { padding: 16px 14px 32px; }
+    .layout { grid-template-columns: 1fr; gap: 10px; }
+    .preview-col {
+      order: 1; position: sticky; top: 0; z-index: 5; align-self: start;
+      background: #f5f6f8; padding: 6px 0 8px; margin: -6px 0 0;
+    }
+    .preview-sticky { position: static; top: auto; }
+    .preview-col .section-block { padding: 10px 12px; margin-bottom: 0; }
+    .preview-col h2 { font-size: 13px; margin-bottom: 8px; }
+    .preview-panels { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preview-panel { padding: 6px; }
+    .preview-panel .preview-label { font-size: 10px; margin-bottom: 5px; }
+    .preview-panel .mock-card-header { display: none; }
+    .preview-panel .mock-card-body { padding: 6px; }
+    .preview-panel .mock-btn-group { height: 32px; font-size: 12px; }
+    .preview-panel .mock-btn { height: 32px; }
+    .preview-panel .mock-btn-icon { min-width: 34px; padding: 0 6px; }
+    .preview-panel .mock-btn-icon img { width: 16px; height: 16px; }
+    .preview-panel .mock-btn-label { padding: 0 9px; }
+    .summary { padding: 8px 10px; margin-top: 8px; flex-wrap: nowrap; }
+    .summary .picked { min-width: 0; }
+    .summary .picked > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .summary .selection-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .summary code { white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+  <h1 id="page-title">导航站点图标与主题色预览</h1>
+  <div class="sub" id="page-sub"></div>
+
+  <div class="layout">
+    <aside class="preview-col">
+      <div class="preview-sticky">
+        <div class="section-block" style="margin-bottom: 0">
+          <h2>实时预览（与导航中实际按钮一致）</h2>
+          <div class="preview-panels">
+            <div class="preview-panel light">
+              <div class="preview-label">浅色主题</div>
+              <div class="mock-card">
+                <div class="mock-card-header">管理</div>
+                <div class="mock-card-body">
+                  <span class="mock-btn-group">
+                    <span class="mock-btn mock-btn-icon"><img id="light-icon" alt="" /></span>
+                    <span class="mock-btn mock-btn-label" id="light-label"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="preview-panel dark">
+              <div class="preview-label">深色主题</div>
+              <div class="mock-card">
+                <div class="mock-card-header">管理</div>
+                <div class="mock-card-body">
+                  <span class="mock-btn-group">
+                    <span class="mock-btn mock-btn-icon"><img id="dark-icon" alt="" /></span>
+                    <span class="mock-btn mock-btn-label" id="dark-label"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="summary" id="summary"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="choices">
+      <div class="section-block">
+        <h2>1. 选择图标</h2>
+        <div class="grid" id="icon-list"></div>
+      </div>
+      <div class="section-block">
+        <h2>2. 选择主题色</h2>
+        <div class="color-groups-root" id="color-groups"></div>
+      </div>
+    </main>
+  </div>
+
+<script>
+  /*
+   * DATA_START
+   * 把下面整个对象替换为本次预览数据；除此之外不要修改模板脚本。
+   *
+   * 数据结构：
+   * {
+   *   "label": "Muse AI",
+   *   "url": "https://muse.ai/",
+   *   "mode": "新增",                     // 可选：新增 / 更新
+   *   "existing": { ... },                // 可选：更新时展示现有配置摘要
+   *   "icons": [
+   *     {
+   *       "label": "SVG squiggle",
+   *       "src": "https://.../icon.svg",  // 默认图标
+   *       "source": "HTML head rel=icon",
+   *       "note": "矢量",
+   *       "sizes": [                      // 可选：该图标可用的原始尺寸；可点选切换
+   *         { "label": "64×64", "src": "/favicons/xxx_64.png", "note": "..." }
+   *       ],
+   *       "colorGroups": [                // 可选：只在该图标被选中时显示的颜色组（如针对该图标算出的 ColorThief / Python 直方图）
+   *         {
+   *           "name": "ColorThief 调色板", "note": "...",
+   *           "total": 3370,              // 可选：像素总数；配合颜色项的 count 显示精确占比
+   *           "colors": [
+   *             { "name": "...", "color": "rgb(...)", "source": "...", "count": 2203 }, // count/total = 精确占比
+   *             { "name": "...", "color": "rgb(...)", "source": "...", "share": 71.0, "approx": true } // share = 0-100 的近似占比
+   *           ]
+   *         }
+   *       ]
+   *     }
+   *   ],
+   *   "colorGroups": [                    // 与图标无关、始终显示的颜色组（如官方品牌色）；不提供占比
+   *     {
+   *       "name": "官方品牌色",
+   *       "note": "来自官网 SVG / 品牌素材",
+   *       "colors": [{ "name": "Gradient mid", "color": "rgb(0, 100, 224)", "source": "..." }]
+   *     }
+   *   ]
+   * }
+   *
+   * 占比显示规则：颜色项有 count 且组有 total 时显示「count / total px · 百分比」；否则有 share 时显示「约 xx.x%」。
+   * ColorThief 的占比是近似值（把像素归到最近调色板聚类估算），必须标 approx: true 并在组 note 里说明基准。
+   * 本地图标可直接写配置里的 /favicons/xxx.ext，模板会转换成 public/favicons/xxx.ext 供本页展示。
+   * 未提供 sizes 时，脚本会自动读取图片原始宽高并显示为“原始尺寸 宽×高（仅一种）”。
+   * 切换图标时，颜色区会重建为该图标对应的候选；若之前选中的颜色仍在新列表中则保留，否则回退到第一个有效色。
+   */
+  const NAV_PREVIEW_DATA = {
+    "label": "示例站点",
+    "url": "https://example.com/",
+    "mode": "示例",
+    "icons": [
+      {
+        "label": "示例图标",
+        "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230064E0'/%3E%3Cpath d='M16 44 24 20l8 14 8-14 8 24' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+        "source": "替换为真实候选图标",
+        "note": "这是模板示例，请用真实抓取结果替换 DATA_START / DATA_END 之间的对象",
+        "sizes": [
+          { "label": "64×64", "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230064E0'/%3E%3Cpath d='M16 44 24 20l8 14 8-14 8 24' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E", "note": "模板示例" }
+        ],
+        "colorGroups": [
+          {
+            "name": "示例图标专属颜色组",
+            "note": "针对该图标算出的 ColorThief / Python 直方图；切换图标时这里会跟着变",
+            "colors": [
+              { "name": "示例绿", "color": "rgb(0, 180, 120)", "source": "模板示例", "share": 100, "approx": true }
+            ]
+          }
+        ]
+      }
+    ],
+    "colorGroups": [
+      {
+        "name": "示例公共颜色组",
+        "note": "与图标无关、始终显示的颜色（如官方品牌色 / 页面 CSS 主色）",
+        "colors": [
+          { "name": "示例蓝", "color": "rgb(0, 100, 224)", "source": "模板示例" },
+          { "name": "示例深蓝", "color": "rgb(0, 64, 220)", "source": "模板示例" }
+        ]
+      }
+    ]
+  }
+  /* DATA_END */
+
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  const resolveSrc = (src) => {
+    if (typeof src === 'string' && src.startsWith('/favicons/')) return 'public/favicons/' + src.slice('/favicons/'.length)
+    return src
+  }
+
+  function parseColor(value) {
+    if (!value) return null
+    const s = String(value).trim()
+    let m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+    if (m) {
+      let h = m[1]
+      if (h.length === 3) h = h.split('').map((c) => c + c).join('')
+      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) }
+    }
+    m = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i)
+    if (m) return { r: Math.round(+m[1]), g: Math.round(+m[2]), b: Math.round(+m[3]) }
+    return null
+  }
+  const rgbString = (c) => c ? `rgb(${c.r}, ${c.g}, ${c.b})` : ''
+  const hexString = (c) => c ? '#' + [c.r, c.g, c.b].map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')).join('').toUpperCase() : ''
+  const luminance = (c) => {
+    const f = (n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4) }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+  }
+  const contrastText = (c) => luminance(c) > 0.5 ? '#17171a' : '#ffffff'
+
+  const state = {
+    iconIndex: 0,
+    iconSizeIndex: [], // 每个图标当前选中的尺寸下标
+    colorIndex: 0,
+    colors: [],
+  }
+
+  const data = NAV_PREVIEW_DATA || {}
+  const label = data.label || '未命名站点'
+  document.getElementById('page-title').textContent = `导航站点预览：${label}`
+  document.getElementById('page-sub').textContent = [
+    data.mode ? `操作：${data.mode}` : '',
+    data.url ? `URL：${data.url}` : '',
+    data.existing ? `现有配置：${JSON.stringify(data.existing)}` : '',
+  ].filter(Boolean).join(' · ')
+
+  const icons = Array.isArray(data.icons) ? data.icons : []
+  const iconList = document.getElementById('icon-list')
+
+  // 补全 sizes：未声明时读取图片原始尺寸作为唯一尺寸
+  icons.forEach((icon, i) => {
+    state.iconSizeIndex[i] = 0
+    if (!Array.isArray(icon.sizes) || icon.sizes.length === 0) {
+      icon.sizes = [{ label: '', src: icon.src, auto: true }]
+      const probe = new Image()
+      probe.onload = () => {
+        const l = `${probe.naturalWidth}×${probe.naturalHeight}`
+        icon.sizes[0].label = l
+        refreshDims(i)
+      }
+      probe.src = resolveSrc(icon.src)
+    }
+  })
+
+  const effectiveIcon = (i) => {
+    const icon = icons[i]
+    const sizes = icon.sizes || []
+    const size = sizes[state.iconSizeIndex[i] || 0] || { src: icon.src, label: '' }
+    return { icon, size, src: size.src || icon.src }
+  }
+
+  function refreshDims(i) {
+    // 自动尺寸探测完成后刷新卡片文案
+    const card = iconList.querySelector(`[data-icon-index="${i}"]`)
+    if (card) {
+      const chip = card.querySelector(`[data-size-chip="${i}-0"]`)
+      if (chip && icons[i].sizes[0].label) chip.textContent = `${icons[i].sizes[0].label} · 仅此一种`
+    }
+    renderPreview()
+  }
+
+  function brokenBadge() {
+    const span = document.createElement('span')
+    span.className = 'broken'
+    span.textContent = '图标加载失败'
+    return span
+  }
+
+  function makeIconImg(src, size) {
+    const img = document.createElement('img')
+    img.src = resolveSrc(src)
+    img.alt = ''
+    img.width = size
+    img.height = size
+    img.style.width = size + 'px'
+    img.style.height = size + 'px'
+    img.onerror = () => { img.replaceWith(brokenBadge()) }
+    return img
+  }
+
+  icons.forEach((icon, index) => {
+    const card = document.createElement('div')
+    card.className = 'candidate'
+    card.setAttribute('role', 'button')
+    card.setAttribute('tabindex', '0')
+    card.dataset.iconIndex = String(index)
+    card.setAttribute('aria-pressed', String(index === state.iconIndex))
+    card.addEventListener('click', () => {
+      if (state.iconIndex === index) return
+      const prevRgb = flatColors[state.colorIndex]?.rgb ? rgbString(flatColors[state.colorIndex].rgb) : ''
+      state.iconIndex = index
+      iconList.querySelectorAll('.candidate').forEach((el) => el.setAttribute('aria-pressed', String(+el.dataset.iconIndex === index)))
+      buildColorGroups(prevRgb)
+    })
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click() }
+    })
+
+    const tiles = document.createElement('div')
+    tiles.className = 'icon-tiles'
+    for (const theme of ['light', 'dark']) {
+      const tile = document.createElement('div')
+      tile.className = 'icon-tile ' + theme
+      const img = document.createElement('img')
+      img.src = resolveSrc(icon.src)
+      img.alt = ''
+      img.width = 56; img.height = 56
+      img.style.width = '56px'; img.style.height = '56px'
+      img.dataset.iconTile = `${index}-${theme}`
+      img.onerror = () => { img.replaceWith(brokenBadge()) }
+      tile.appendChild(img)
+      tiles.appendChild(tile)
+    }
+
+    const title = document.createElement('h3')
+    title.textContent = icon.label || `图标 ${index + 1}`
+    const note = document.createElement('div')
+    note.className = 'note'
+    note.textContent = icon.note || ''
+    const source = document.createElement('div')
+    source.className = 'source'
+    source.textContent = icon.source ? `来源：${icon.source}` : ''
+
+    const sizeRow = document.createElement('div')
+    sizeRow.className = 'size-row'
+    const sizeLabel = document.createElement('span')
+    sizeLabel.className = 'size-label'
+    sizeLabel.textContent = '尺寸：'
+    sizeRow.appendChild(sizeLabel)
+
+    const single = icon.sizes.length === 1
+    icon.sizes.forEach((s, si) => {
+      const chip = document.createElement('button')
+      chip.type = 'button'
+      chip.className = 'size-chip' + (single ? ' static' : '')
+      chip.dataset.sizeChip = `${index}-${si}`
+      chip.setAttribute('aria-pressed', String(si === (state.iconSizeIndex[index] || 0)))
+      chip.textContent = s.label || (single ? '读取中…' : `尺寸 ${si + 1}`)
+      if (single) {
+        chip.disabled = true
+      } else {
+        chip.addEventListener('click', (e) => {
+          e.stopPropagation()
+          state.iconSizeIndex[index] = si
+          sizeRow.querySelectorAll('.size-chip').forEach((el, k) => el.setAttribute('aria-pressed', String(k === si)))
+          // 同步卡片内缩略图与主预览
+          const chosen = icon.sizes[si]
+          card.querySelectorAll('[data-icon-tile]').forEach((img) => {
+            if (img.tagName === 'IMG') img.src = resolveSrc(chosen.src)
+          })
+          if (index === state.iconIndex) renderPreview()
+        })
+        chip.title = '点击切换该图标使用此尺寸'
+      }
+      sizeRow.appendChild(chip)
+    })
+
+    card.append(tiles, sizeRow, title, note, source)
+    iconList.appendChild(card)
+  })
+
+  let flatColors = []
+  const groupsRoot = document.getElementById('color-groups')
+
+  // 颜色区随当前选中图标重建：公共 colorGroups + 当前图标的 icon.colorGroups
+  function buildColorGroups(preserveRgb) {
+    const currentIcon = icons[state.iconIndex] || {}
+    const groups = [
+      ...(data.colorGroups || []),
+      ...(currentIcon.colorGroups || []),
+    ]
+    flatColors = []
+    groupsRoot.innerHTML = ''
+
+    groups.forEach((group) => {
+      const block = document.createElement('div')
+      block.className = 'section-block'
+      const h = document.createElement('h3')
+      h.textContent = group.name || '颜色来源'
+      const note = document.createElement('p')
+      note.className = 'note'
+      note.textContent = group.note || ''
+      const grid = document.createElement('div')
+      grid.className = 'grid'
+
+      ;(group.colors || []).forEach((item) => {
+        const rgb = parseColor(item.color)
+        const idx = flatColors.length
+        flatColors.push({ ...item, group: group.name || '', rgb })
+
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = 'candidate color-card'
+        btn.dataset.index = String(idx)
+        btn.setAttribute('aria-pressed', 'false')
+        btn.disabled = !rgb
+
+        if (rgb) {
+          const swatch = document.createElement('div')
+          swatch.className = 'swatch'
+          swatch.style.background = rgbString(rgb)
+
+          const body = document.createElement('div')
+          body.className = 'color-body'
+
+          const small = document.createElement('div')
+          small.className = 'swatch small'
+          small.style.background = rgbString(rgb)
+
+          const meta = document.createElement('div')
+          meta.className = 'color-meta'
+          const name = document.createElement('div')
+          name.innerHTML = `<strong>${esc(item.name || '候选色')}</strong>`
+          const vals = document.createElement('div')
+          vals.innerHTML = `<code>${esc(rgbString(rgb))}</code><br /><code>${esc(hexString(rgb))}</code>`
+          const src = document.createElement('div')
+          src.className = 'source'
+          src.textContent = item.source ? `来源：${item.source}` : ''
+          meta.append(name, vals)
+          // 占比：精确像素统计用 count / group.total；近似占比用 share (0-100)
+          let pct = null
+          let shareText = ''
+          if (typeof item.count === 'number' && typeof group.total === 'number' && group.total > 0) {
+            pct = (item.count / group.total) * 100
+            shareText = `占比 ${pct.toFixed(1)}%（${item.count} / ${group.total} px）`
+          } else if (typeof item.share === 'number') {
+            pct = item.share
+            shareText = `占比约 ${pct < 1 && pct > 0 ? pct.toFixed(2) : pct.toFixed(1)}%${item.approx ? '（近似）' : ''}`
+          }
+          if (pct !== null) {
+            const shareBox = document.createElement('div')
+            shareBox.className = 'share'
+            const bar = document.createElement('div')
+            bar.className = 'share-bar'
+            const fill = document.createElement('span')
+            fill.style.width = Math.max(0, Math.min(100, pct)) + '%'
+            fill.style.background = rgbString(rgb)
+            bar.appendChild(fill)
+            const txt = document.createElement('span')
+            txt.className = 'share-text'
+            txt.textContent = shareText
+            shareBox.append(bar, txt)
+            meta.appendChild(shareBox)
+          }
+          meta.appendChild(src)
+          body.append(small, meta)
+          btn.append(swatch, body)
+        } else {
+          btn.textContent = `${item.name || '颜色'}（无效颜色值：${item.color}）`
+        }
+
+        btn.addEventListener('click', () => {
+          state.colorIndex = idx
+          groupsRoot.querySelectorAll('.color-card').forEach((el) => el.setAttribute('aria-pressed', String(+el.dataset.index === idx)))
+          renderPreview()
+        })
+        grid.appendChild(btn)
+      })
+
+      block.append(h, note, grid)
+      groupsRoot.appendChild(block)
+    })
+
+    // 优先保留之前选中的颜色，否则回退到第一个有效色
+    let selected = -1
+    if (preserveRgb) selected = flatColors.findIndex((c) => c.rgb && rgbString(c.rgb) === preserveRgb)
+    if (selected < 0 && flatColors.length && !flatColors[state.colorIndex]?.rgb) {
+      selected = flatColors.findIndex((c) => c.rgb)
+    }
+    if (selected >= 0) state.colorIndex = selected
+    else if (!flatColors[state.colorIndex]?.rgb) {
+      const firstValid = flatColors.findIndex((c) => c.rgb)
+      state.colorIndex = firstValid >= 0 ? firstValid : 0
+    }
+    groupsRoot.querySelectorAll('.color-card').forEach((el) => {
+      el.setAttribute('aria-pressed', String(+el.dataset.index === state.colorIndex))
+    })
+
+    renderPreview()
+  }
+
+  function renderPreview() {
+    const { icon, size, src } = effectiveIcon(state.iconIndex)
+    const chosenName = icon.label || label
+    const color = flatColors[state.colorIndex]
+    const rgb = color?.rgb || { r: 100, g: 100, b: 100 }
+    const rgbStr = rgbString(rgb)
+    const text = contrastText(rgb)
+
+    for (const theme of ['light', 'dark']) {
+      const panel = document.querySelector('.preview-panel.' + theme)
+      panel.style.setProperty('--mock-color', rgbStr)
+      panel.style.setProperty('--mock-text', text)
+      const img = document.getElementById(`${theme}-icon`)
+      if (img) {
+        img.src = resolveSrc(src)
+        img.style.display = src ? '' : 'none'
+      }
+      document.getElementById(`${theme}-label`).textContent = chosenName
+    }
+
+    const sizeText = size.label || '原始尺寸'
+    const summary = document.getElementById('summary')
+    summary.innerHTML = ''
+    const picked = document.createElement('div')
+    picked.className = 'picked'
+    const thumb = makeIconImg(src, 24)
+    const textWrap = document.createElement('div')
+    textWrap.innerHTML =
+      `<strong>当前选择</strong><br />` +
+      `<span class="selection-text">图标：${esc(chosenName)}${size.label ? `（${esc(sizeText)}）` : ''} <code>${esc(src || '')}</code></span>` +
+      `<span class="selection-text">颜色：${esc(color?.name || '未命名')} <code>${esc(rgbStr)}</code> ${esc(hexString(rgb))}</span>`
+    picked.append(thumb, textWrap)
+
+    const copyBtn = document.createElement('button')
+    copyBtn.type = 'button'
+    copyBtn.className = 'copy-btn'
+    copyBtn.textContent = '复制选择'
+    copyBtn.addEventListener('click', async () => {
+      const payload = JSON.stringify({
+        label: chosenName,
+        iconLabel: icon.label || '',
+        iconSrc: src,
+        iconSize: size.label || '',
+        color: rgbStr,
+        colorHex: hexString(rgb),
+      }, null, 2)
+      const ok = await copyToClipboard(payload)
+      copyBtn.textContent = ok ? '已复制' : '复制失败'
+      if (!ok) showCopyFallback(payload)
+      setTimeout(() => { copyBtn.textContent = '复制选择' }, 1500)
+    })
+
+    summary.append(picked, copyBtn)
+  }
+
+  async function copyToClipboard(text) {
+    // 1) 优先使用 Clipboard API（仅安全上下文 / 有权限时可用）
+    if (navigator.clipboard && window.isSecureContext) {
+      try { await navigator.clipboard.writeText(text); return true } catch (_) { /* 继续降级 */ }
+    }
+    // 2) 降级为隐藏 textarea + execCommand（file:// 与 iframe 预览里通常可用）
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.setAttribute('readonly', '')
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'
+      document.body.appendChild(ta)
+      ta.focus()
+      ta.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(ta)
+      if (ok) return true
+    } catch (_) { /* 继续降级 */ }
+    return false
+  }
+
+  function showCopyFallback(text) {
+    const old = document.querySelector('.copy-fallback')
+    if (old) old.remove()
+    const wrap = document.createElement('div')
+    wrap.className = 'copy-fallback'
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove() })
+    const box = document.createElement('div')
+    box.className = 'copy-fallback-box'
+    const tip = document.createElement('p')
+    tip.textContent = '浏览器拦截了自动复制，请按 ⌘/Ctrl + C 复制下面的内容：'
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    const actions = document.createElement('div')
+    actions.className = 'copy-fallback-actions'
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '关闭'
+    close.addEventListener('click', () => wrap.remove())
+    actions.appendChild(close)
+    box.append(tip, ta, actions)
+    wrap.appendChild(box)
+    document.body.appendChild(wrap)
+    ta.focus()
+    ta.select()
+  }
+
+  buildColorGroups('')
+</script>
+</body>
+</html>
